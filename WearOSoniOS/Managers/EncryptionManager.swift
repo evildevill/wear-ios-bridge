@@ -66,7 +66,7 @@ class EncryptionManager {
             persistToKeychain(data: Data(sessionKey.withUnsafeBytes { Data($0) }), tag: sessionKeyTag)
         }
         
-        print("🔐 Shared secret established successfully")
+        AppLogger.success("Shared secret established", category: .encryption)
     }
     
     /// Encrypts data using AES-GCM

@@ -34,7 +34,7 @@ class HealthDataService: NSObject {
         do {
             decryptedData = try EncryptionManager.shared.decrypt(data)
         } catch {
-            print("🔐 Decryption failed, dropping payload: \(error)")
+            AppLogger.error("Decryption failed, dropping health payload", category: .health, error: error)
             return
         }
 
@@ -47,7 +47,7 @@ class HealthDataService: NSObject {
             let event = try Wearosios_HealthEvent(serializedBytes: data)
             processHealthEvent(event)
         } catch {
-            print("❌ Failed to decode HealthEvent: \(error)")
+            AppLogger.error("Failed to decode HealthEvent", category: .health, error: error)
         }
     }
 
@@ -71,7 +71,7 @@ class HealthDataService: NSObject {
         let hash = eventHash(event)
         switch reserveEvent(hash: hash) {
         case .duplicate:
-            print("ℹ️ Skipping duplicate health event")
+            AppLogger.debug("Skipping duplicate health event", category: .health)
             rememberSuccessfulEvent(hash: hash, syncID: syncID)
             syncResultHandler?(event.type, syncID, true, nil)
             return
