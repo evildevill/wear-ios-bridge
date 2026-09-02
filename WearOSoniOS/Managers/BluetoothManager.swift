@@ -738,16 +738,19 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
 
         case "icon_request":
             guard let bundleID = json["bundleId"] as? String else { return }
-            ANCSManager.shared.handleIconRequest(for: bundleID) { iconData in
+            ANCSManager.shared.handleIconRequest(for: bundleID) { [weak self] iconData in
                 let response: [String: Any] = [
                     "type": "icon_response",
                     "bundleId": bundleID,
                     "icon": iconData.base64EncodedString()
                 ]
-                do {
-                    try self.sendDataToConnectedWatch(response)
-                } catch {
-                    AppLogger.error("Failed to return app icon", category: .appIcon, error: error)
+                // The reply arrives off-main; the send queue is only touched from the main queue.
+                DispatchQueue.main.async {
+                    do {
+                        try self?.sendDataToConnectedWatch(response)
+                    } catch {
+                        AppLogger.error("Failed to return app icon", category: .appIcon, error: error)
+                    }
                 }
             }
 
