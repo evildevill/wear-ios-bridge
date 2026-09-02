@@ -268,12 +268,13 @@ class AncsClient(private val context: Context) {
             writeLengthAttribute(1, 96) // Title
             writeLengthAttribute(3, 192) // Message
             write(5) // Date
+            // Only Title/Subtitle/Message take a max-length; action labels are bare IDs.
             if (flags and EVENT_FLAG_POSITIVE_ACTION != 0) {
-                writeLengthAttribute(6, 48)
+                write(6)
                 expected += 6
             }
             if (flags and EVENT_FLAG_NEGATIVE_ACTION != 0) {
-                writeLengthAttribute(7, 48)
+                write(7)
                 expected += 7
             }
             activeExpectedAttributes = expected
