@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package wearosios;
+
+// Notification data (iOS -> WearOS)
+message NotificationData {
+  string notification_id = 1;
+  string app_package = 2;
+  string app_name = 3;
+  string title = 4;
+  string message = 5;
+  string subtitle = 6;
+  int64 timestamp = 7;
+  NotificationCategory category = 8;
+  bytes icon_data = 9;
+  repeated NotificationAction actions = 10;
+  int32 priority = 11;
+}
+
+enum NotificationCategory {
+  OTHER = 0;
+  INCOMING_CALL = 1;
+  MISSED_CALL = 2;
+  VOICEMAIL = 3;
+  SOCIAL = 4;
+  SCHEDULE = 5;
+  EMAIL = 6;
+  NEWS = 7;
+  HEALTH_FITNESS = 8;
+  BUSINESS_FINANCE = 9;
+  LOCATION = 10;
+  ENTERTAINMENT = 11;
+  MESSAGE = 12;
+}
+
+message NotificationAction {
+  string action_id = 1;
+  string title = 2;
+  bool requires_unlock = 3;
+  bool destructive = 4;
+}
+
+// Notification events
+message NotificationEvent {
+  enum EventType {
+    ADDED = 0;
+    MODIFIED = 1;
+    REMOVED = 2;
+  }
+
+  EventType event = 1;
+  int32 notification_uid = 2;
+  NotificationCategory category = 3;
+  int32 flags = 4;
+  NotificationData data = 5;
+}
+
+// Contact data (iOS -> WearOS)
+message ContactData {
+  string contact_id = 1;
+  string given_name = 2;
+  string family_name = 3;
+  string display_name = 4;
+  repeated PhoneNumber phone_numbers = 5;
+  repeated EmailAddress email_addresses = 6;
+  bytes photo_data = 7;
+}
+
+message PhoneNumber {
+  string number = 1;
+  string label = 2; // home, work, mobile, etc.
+}
+
+message EmailAddress {
+  string address = 1;
+  string label = 2;
+}
+
+// Contact sync events
+message ContactSyncEvent {
+  enum SyncType {
+    CREATE = 0;
+    UPDATE = 1;
+    DELETE = 2;
+  }
+
+  SyncType type = 1;
+  ContactData contact = 2;
+  int64 timestamp = 3;
+}
+
+message ContactSyncBatch {
+  repeated ContactSyncEvent events = 1;
+  int64 batch_timestamp = 2;
+  bool is_full_sync = 3;
+}
+
+// Phone call events
+message PhoneCallEvent {
+  enum CallState {
+    RINGING = 0;
+    ANSWERED = 1;
+    ENDED = 2;
+    MISSED = 3;
+  }
+
+  CallState state = 1;
+  string caller_name = 2;
+  string caller_number = 3;
+  int64 timestamp = 4;
+  bool is_incoming = 5;
+}
+
+// Media playback control
+message MediaControl {
+  enum Command {
+    PLAY = 0;
+    PAUSE = 1;
+    NEXT_TRACK = 2;
+    PREVIOUS_TRACK = 3;
+    VOLUME_UP = 4;
+    VOLUME_DOWN = 5;
+    SEEK = 6;
+  }
+
+  Command command = 1;
+  double seek_position_seconds = 2;
+}
+
+message MediaState {
+  string track_title = 1;
+  string artist = 2;
+  string album = 3;
+  double duration_seconds = 4;
+  double position_seconds = 5;
+  bool is_playing = 6;
+  bytes artwork_data = 7;
+}

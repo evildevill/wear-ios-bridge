@@ -1,0 +1,526 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0CC7557144ED45A8B775ED4B /* CallManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEC59CDDA6A4E7A9F28C727 /* CallManager.swift */; };
+		14FC82332ED2EF8E004D1BC6 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FC82322ED2EF8E004D1BC6 /* Theme.swift */; };
+		14FC82352ED2EFAA004D1BC6 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FC82342ED2EFAA004D1BC6 /* NotificationManager.swift */; };
+		14FC82432ED3C503004D1BC6 /* NotificationHistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FC82422ED3C503004D1BC6 /* NotificationHistoryView.swift */; };
+		14FC82452ED3C517004D1BC6 /* PairingGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FC82442ED3C517004D1BC6 /* PairingGuideView.swift */; };
+		54C766A8CB1B40CEB8B56885 /* MediaManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8481136339439BB9CD87C5 /* MediaManager.swift */; };
+		709583E02D804CDE9F41618B /* MediaControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6393C8B4B5394832902000C4 /* MediaControlView.swift */; };
+		853E81BE1C72468081FEB68A /* ContactsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51A5A79D72B445E996722911 /* ContactsManager.swift */; };
+		B1A1B1C30100000000000002 /* BLEFramer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1B1C30100000000000001 /* BLEFramer.swift */; };
+		B1A1B1C10100000000000002 /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1B1C10100000000000001 /* AppLogger.swift */; };
+		B1A1B1C20100000000000002 /* AppIconService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1B1C20100000000000001 /* AppIconService.swift */; };
+		B1A1B1D10100000000000002 /* health_data.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1B1D10100000000000001 /* health_data.pb.swift */; };
+		B1A1B1D20100000000000002 /* notifications.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1B1D20100000000000001 /* notifications.pb.swift */; };
+		B1A1B1D30100000000000002 /* SwiftProtobuf in Frameworks */ = {isa = PBXBuildFile; productRef = B1A1B1D30100000000000001 /* SwiftProtobuf */; };
+		B1A1B1E10100000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B1A1B1E10100000000000001 /* PrivacyInfo.xcprivacy */; };
+		A1000001000000000000001 /* WearOSoniOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000002000000000000001 /* WearOSoniOSApp.swift */; };
+		A1000003000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000004000000000000001 /* ContentView.swift */; };
+		A1000005000000000000001 /* BluetoothManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000006000000000000001 /* BluetoothManager.swift */; };
+		A1000007000000000000001 /* WearOSDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000008000000000000001 /* WearOSDevice.swift */; };
+		A1000009000000000000001 /* DeviceListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000010000000000000001 /* DeviceListView.swift */; };
+		A1000011000000000000001 /* DeviceDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000012000000000000001 /* DeviceDetailView.swift */; };
+		A1000013000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000014000000000000001 /* Assets.xcassets */; };
+		A1000034000000000000001 /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000035000000000000001 /* HealthKitManager.swift */; };
+		A1000036000000000000001 /* HealthDataService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000037000000000000001 /* HealthDataService.swift */; };
+		A1000038000000000000001 /* EncryptionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000039000000000000001 /* EncryptionManager.swift */; };
+		A1000040000000000000001 /* AncsOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000041000000000000001 /* AncsOnboardingView.swift */; };
+		A1000042000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000043000000000000001 /* SettingsView.swift */; };
+		A1000044000000000000002 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000045000000000000001 /* OnboardingView.swift */; };
+		A1000046000000000000001 /* PersistentDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000047000000000000001 /* PersistentDevice.swift */; };
+		A1000048000000000000001 /* DataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000049000000000000001 /* DataManager.swift */; };
+		A14B112D18AFC842A78EB274 /* NotificationFilterService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16FC2E1D6E6684CAB848E93 /* NotificationFilterService.swift */; };
+		A15BFF4B53B933481CA82A5A /* ANCSManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1604D0052FE3B4736BFB582 /* ANCSManager.swift */; };
+		BG3B550E4C93394A10A63CC0 /* BackgroundTaskManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BG4FE57EAEA2ED4E5AB55F95 /* BackgroundTaskManager.swift */; };
+		C0E260FC2E7D4C98BDE98DD4 /* CallControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0EB8658A4FD4EABAA385E9C /* CallControlView.swift */; };
+		D241A37DA2BD426C9FEBABC9 /* ContactsSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 703FB1B936764C4F9365F756 /* ContactsSyncView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0D8481136339439BB9CD87C5 /* MediaManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaManager.swift; sourceTree = "<group>"; };
+		14FC82322ED2EF8E004D1BC6 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		14FC82342ED2EFAA004D1BC6 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		14FC82422ED3C503004D1BC6 /* NotificationHistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationHistoryView.swift; sourceTree = "<group>"; };
+		14FC82442ED3C517004D1BC6 /* PairingGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PairingGuideView.swift; sourceTree = "<group>"; };
+		51A5A79D72B445E996722911 /* ContactsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsManager.swift; sourceTree = "<group>"; };
+		6393C8B4B5394832902000C4 /* MediaControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaControlView.swift; sourceTree = "<group>"; };
+		703FB1B936764C4F9365F756 /* ContactsSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsSyncView.swift; sourceTree = "<group>"; };
+		B1A1B1C30100000000000001 /* BLEFramer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEFramer.swift; sourceTree = "<group>"; };
+		B1A1B1C10100000000000001 /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppLogger.swift; path = Utilities/AppLogger.swift; sourceTree = "<group>"; };
+		B1A1B1C20100000000000001 /* AppIconService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppIconService.swift; path = Services/AppIconService.swift; sourceTree = "<group>"; };
+		B1A1B1D10100000000000001 /* health_data.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = health_data.pb.swift; sourceTree = "<group>"; };
+		B1A1B1D20100000000000001 /* notifications.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = notifications.pb.swift; sourceTree = "<group>"; };
+		B1A1B1E10100000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A0EB8658A4FD4EABAA385E9C /* CallControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallControlView.swift; sourceTree = "<group>"; };
+		A1000002000000000000001 /* WearOSoniOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WearOSoniOSApp.swift; sourceTree = "<group>"; };
+		A1000004000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A1000006000000000000001 /* BluetoothManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothManager.swift; sourceTree = "<group>"; };
+		A1000008000000000000001 /* WearOSDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WearOSDevice.swift; sourceTree = "<group>"; };
+		A1000010000000000000001 /* DeviceListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceListView.swift; sourceTree = "<group>"; };
+		A1000012000000000000001 /* DeviceDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceDetailView.swift; sourceTree = "<group>"; };
+		A1000014000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1000015000000000000001 /* WearOSoniOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WearOSoniOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000016000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000035000000000000001 /* HealthKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitManager.swift; sourceTree = "<group>"; };
+		A1000037000000000000001 /* HealthDataService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthDataService.swift; sourceTree = "<group>"; };
+		A1000039000000000000001 /* EncryptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EncryptionManager.swift; sourceTree = "<group>"; };
+		A1000041000000000000001 /* AncsOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AncsOnboardingView.swift; sourceTree = "<group>"; };
+		A1000043000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A1000044000000000000001 /* WearOSoniOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WearOSoniOS.entitlements; sourceTree = "<group>"; };
+		A1000045000000000000001 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		A1000047000000000000001 /* PersistentDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistentDevice.swift; sourceTree = "<group>"; };
+		A1000049000000000000001 /* DataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataManager.swift; sourceTree = "<group>"; };
+		A1604D0052FE3B4736BFB582 /* ANCSManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ANCSManager.swift; sourceTree = "<group>"; };
+		A16FC2E1D6E6684CAB848E93 /* NotificationFilterService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationFilterService.swift; sourceTree = "<group>"; };
+		ABEC59CDDA6A4E7A9F28C727 /* CallManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallManager.swift; sourceTree = "<group>"; };
+		BG4FE57EAEA2ED4E5AB55F95 /* BackgroundTaskManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTaskManager.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1000017000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+				buildActionMask = 2147483647;
+				files = (
+					B1A1B1D30100000000000002 /* SwiftProtobuf in Frameworks */,
+				);
+				runOnlyForDeploymentPostprocessing = 0;
+			};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A1000018000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A1000019000000000000001 /* WearOSoniOS */,
+				A1000020000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A1000019000000000000001 /* WearOSoniOS */ = {
+			isa = PBXGroup;
+			children = (
+				A1000002000000000000001 /* WearOSoniOSApp.swift */,
+					A1000021000000000000001 /* Views */,
+					A1000022000000000000001 /* Models */,
+					A1000023000000000000001 /* Managers */,
+					B1A1B1D00100000000000001 /* Generated */,
+					A1000014000000000000001 /* Assets.xcassets */,
+				A1000016000000000000001 /* Info.plist */,
+				A1000044000000000000001 /* WearOSoniOS.entitlements */,
+				B1A1B1E10100000000000001 /* PrivacyInfo.xcprivacy */,
+				14FC82322ED2EF8E004D1BC6 /* Theme.swift */,
+				14FC82342ED2EFAA004D1BC6 /* NotificationManager.swift */,
+				B1A1B1C20100000000000001 /* AppIconService.swift */,
+				B1A1B1C10100000000000001 /* AppLogger.swift */,
+			);
+				path = WearOSoniOS;
+				sourceTree = "<group>";
+			};
+			B1A1B1D00100000000000001 /* Generated */ = {
+				isa = PBXGroup;
+				children = (
+					B1A1B1D10100000000000001 /* health_data.pb.swift */,
+					B1A1B1D20100000000000001 /* notifications.pb.swift */,
+				);
+				path = Generated;
+				sourceTree = "<group>";
+			};
+			A1000020000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A1000015000000000000001 /* WearOSoniOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A1000021000000000000001 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				14FC82442ED3C517004D1BC6 /* PairingGuideView.swift */,
+				14FC82422ED3C503004D1BC6 /* NotificationHistoryView.swift */,
+				A1000004000000000000001 /* ContentView.swift */,
+				A1000010000000000000001 /* DeviceListView.swift */,
+				A1000012000000000000001 /* DeviceDetailView.swift */,
+				A1000041000000000000001 /* AncsOnboardingView.swift */,
+				A1000043000000000000001 /* SettingsView.swift */,
+				A1000045000000000000001 /* OnboardingView.swift */,
+				703FB1B936764C4F9365F756 /* ContactsSyncView.swift */,
+				A0EB8658A4FD4EABAA385E9C /* CallControlView.swift */,
+				6393C8B4B5394832902000C4 /* MediaControlView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		A1000022000000000000001 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				A1000008000000000000001 /* WearOSDevice.swift */,
+				A1000047000000000000001 /* PersistentDevice.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		A1000023000000000000001 /* Managers */ = {
+			isa = PBXGroup;
+			children = (
+				A1000006000000000000001 /* BluetoothManager.swift */,
+				A1000035000000000000001 /* HealthKitManager.swift */,
+				A1000037000000000000001 /* HealthDataService.swift */,
+				A1000039000000000000001 /* EncryptionManager.swift */,
+				A1000049000000000000001 /* DataManager.swift */,
+				A1604D0052FE3B4736BFB582 /* ANCSManager.swift */,
+				BG4FE57EAEA2ED4E5AB55F95 /* BackgroundTaskManager.swift */,
+				A16FC2E1D6E6684CAB848E93 /* NotificationFilterService.swift */,
+				51A5A79D72B445E996722911 /* ContactsManager.swift */,
+				ABEC59CDDA6A4E7A9F28C727 /* CallManager.swift */,
+				0D8481136339439BB9CD87C5 /* MediaManager.swift */,
+				B1A1B1C30100000000000001 /* BLEFramer.swift */,
+			);
+			path = Managers;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A1000024000000000000001 /* WearOSoniOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000025000000000000001 /* Build configuration list for PBXNativeTarget "WearOSoniOS" */;
+			buildPhases = (
+				A1000026000000000000001 /* Sources */,
+				A1000017000000000000001 /* Frameworks */,
+				A1000027000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+				dependencies = (
+				);
+				name = WearOSoniOS;
+				packageProductDependencies = (
+					B1A1B1D30100000000000001 /* SwiftProtobuf */,
+				);
+				productName = WearOSoniOS;
+			productReference = A1000015000000000000001 /* WearOSoniOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1000028000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					A1000024000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = A1000029000000000000001 /* Build configuration list for PBXProject "WearOSoniOS" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				);
+				mainGroup = A1000018000000000000001;
+				packageReferences = (
+					B1A1B1D40100000000000001 /* XCRemoteSwiftPackageReference "swift-protobuf" */,
+				);
+				productRefGroup = A1000020000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A1000024000000000000001 /* WearOSoniOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000027000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A1000013000000000000001 /* Assets.xcassets in Resources */,
+				B1A1B1E10100000000000002 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A1000026000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+					14FC82332ED2EF8E004D1BC6 /* Theme.swift in Sources */,
+					A1000003000000000000001 /* ContentView.swift in Sources */,
+					14FC82352ED2EFAA004D1BC6 /* NotificationManager.swift in Sources */,
+					B1A1B1D10100000000000002 /* health_data.pb.swift in Sources */,
+					B1A1B1D20100000000000002 /* notifications.pb.swift in Sources */,
+					A1000001000000000000001 /* WearOSoniOSApp.swift in Sources */,
+				14FC82432ED3C503004D1BC6 /* NotificationHistoryView.swift in Sources */,
+				A1000005000000000000001 /* BluetoothManager.swift in Sources */,
+				A1000007000000000000001 /* WearOSDevice.swift in Sources */,
+				A1000009000000000000001 /* DeviceListView.swift in Sources */,
+				A1000011000000000000001 /* DeviceDetailView.swift in Sources */,
+				A1000034000000000000001 /* HealthKitManager.swift in Sources */,
+				A1000036000000000000001 /* HealthDataService.swift in Sources */,
+				A1000038000000000000001 /* EncryptionManager.swift in Sources */,
+				A1000040000000000000001 /* AncsOnboardingView.swift in Sources */,
+				A1000042000000000000001 /* SettingsView.swift in Sources */,
+				A1000044000000000000002 /* OnboardingView.swift in Sources */,
+				B1A1B1C30100000000000002 /* BLEFramer.swift in Sources */,
+				A1000046000000000000001 /* PersistentDevice.swift in Sources */,
+				A1000048000000000000001 /* DataManager.swift in Sources */,
+				A15BFF4B53B933481CA82A5A /* ANCSManager.swift in Sources */,
+				BG3B550E4C93394A10A63CC0 /* BackgroundTaskManager.swift in Sources */,
+				A14B112D18AFC842A78EB274 /* NotificationFilterService.swift in Sources */,
+				853E81BE1C72468081FEB68A /* ContactsManager.swift in Sources */,
+				B1A1B1C10100000000000002 /* AppLogger.swift in Sources */,
+				B1A1B1C20100000000000002 /* AppIconService.swift in Sources */,
+				D241A37DA2BD426C9FEBABC9 /* ContactsSyncView.swift in Sources */,
+				0CC7557144ED45A8B775ED4B /* CallManager.swift in Sources */,
+				C0E260FC2E7D4C98BDE98DD4 /* CallControlView.swift in Sources */,
+				54C766A8CB1B40CEB8B56885 /* MediaManager.swift in Sources */,
+				14FC82452ED3C517004D1BC6 /* PairingGuideView.swift in Sources */,
+				709583E02D804CDE9F41618B /* MediaControlView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+	/* End PBXSourcesBuildPhase section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B1A1B1D40100000000000001 /* XCRemoteSwiftPackageReference "swift-protobuf" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-protobuf.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.27.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		B1A1B1D30100000000000001 /* SwiftProtobuf */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B1A1B1D40100000000000001 /* XCRemoteSwiftPackageReference "swift-protobuf" */;
+			productName = SwiftProtobuf;
+		};
+/* End XCSwiftPackageProductDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A1000030000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A1000031000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A1000032000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WearOSoniOS/WearOSoniOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WearOSoniOS/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wearosios.WearOSoniOS;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1000033000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = WearOSoniOS/WearOSoniOS.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_ASSET_PATHS = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = WearOSoniOS/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wearosios.WearOSoniOS;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1000025000000000000001 /* Build configuration list for PBXNativeTarget "WearOSoniOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000032000000000000001 /* Debug */,
+				A1000033000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000029000000000000001 /* Build configuration list for PBXProject "WearOSoniOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000030000000000000001 /* Debug */,
+				A1000031000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A1000028000000000000001 /* Project object */;
+}

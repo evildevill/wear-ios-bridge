@@ -1,0 +1,12 @@
+.DS_Store
+**/.gradle/
+**/build/
+**/local.properties
+**/xcuserdata/
+*.xcuserstate
+*.jks
+*.keystore
+DerivedData/
+.swiftpm/
+*.ipa
+*.apk
