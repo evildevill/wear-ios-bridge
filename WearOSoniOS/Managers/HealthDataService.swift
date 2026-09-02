@@ -62,8 +62,8 @@ class HealthDataService: NSObject {
             return
         }
 
-        guard validate(event: event, at: date) else {
-            print("⚠️ Dropping invalid or out-of-range health event")
+        guard validate(event: event, at: date, startDate: startDate, endDate: endDate) else {
+            AppLogger.warning("Dropping invalid or out-of-range health event (\(event.type))", category: .health)
             syncResultHandler?(event.type, syncID, false, "Health event is invalid or outside the accepted time range.")
             return
         }
@@ -214,7 +214,12 @@ class HealthDataService: NSObject {
         }
     }
 
-    private func validate(event: Wearosios_HealthEvent, at date: Date) -> Bool {
+    private func validate(
+        event: Wearosios_HealthEvent,
+        at date: Date,
+        startDate: Date,
+        endDate: Date
+    ) -> Bool {
         let now = Date()
         let tooOld = date < now.addingTimeInterval(-60 * 60 * 24 * 30)
         let tooFuture = date > now.addingTimeInterval(60 * 5)
@@ -225,18 +230,13 @@ class HealthDataService: NSObject {
         switch event.type {
         case .heartRate:
             return event.value >= 20 && event.value <= 240
-        case .stepCount:
-            return event.value >= 0
-        case .calories:
-            return event.value >= 0
-        case .distance:
-            return event.value >= 0
+        case .stepCount, .calories, .distance, .flightsClimbed:
+            // HKQuantitySample(start:end:) raises NSInvalidArgumentException when start > end.
+            return event.value >= 0 && startDate <= endDate
         case .restingHeartRate:
             return event.value >= 20 && event.value <= 120
         case .vo2Max:
             return event.value >= 10 && event.value <= 90
-        case .flightsClimbed:
-            return event.value >= 0
         default:
             return true
         }
