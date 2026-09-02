@@ -10,6 +10,11 @@ struct BLEFrameChunk {
 final class BLEFrameAssembler {
     private var buffers: [UInt64: (total: Int, chunks: [Int: Data], updatedAt: Date)] = [:]
     private let ttl: TimeInterval = 30
+    // The transport is strictly sequential per direction, so more than one or two
+    // partial messages at once means the peer is misbehaving.
+    private let maxInFlightMessages = 4
+
+    var inFlightMessageCount: Int { buffers.count }
 
     func reset() {
         buffers.removeAll()
@@ -23,6 +28,11 @@ final class BLEFrameAssembler {
         }
 
         pruneExpired()
+
+        if buffers[chunk.messageID] == nil, buffers.count >= maxInFlightMessages,
+           let stalest = buffers.min(by: { $0.value.updatedAt < $1.value.updatedAt }) {
+            buffers.removeValue(forKey: stalest.key)
+        }
 
         var entry = buffers[chunk.messageID] ?? (total: chunk.total, chunks: [:], updatedAt: Date())
         guard entry.total == chunk.total else {
@@ -52,6 +62,9 @@ final class BLEFrameAssembler {
 enum BLEFramer {
     private static let magic: [UInt8] = [0x57, 0x4F, 0x42, 0x31] // WOB1
     private static let headerSize = 16
+    // The largest legitimate message (a ~20 KB base64 icon JSON) is ~5 000 frames
+    // at the 4-byte payload floor; anything near the UInt16 ceiling is hostile.
+    static let maxFramesPerMessage = 16_384
 
     static func isFrame(_ data: Data) -> Bool {
         guard data.count >= headerSize else { return false }
@@ -61,7 +74,7 @@ enum BLEFramer {
     static func chunk(data: Data, preferredMTU: Int) -> [Data] {
         let payloadSize = max(1, preferredMTU - headerSize)
         let total = max(1, Int(ceil(Double(data.count) / Double(payloadSize))))
-        guard total <= Int(UInt16.max) else { return [] }
+        guard total <= maxFramesPerMessage else { return [] }
 
         let identifier = messageIdentifier()
         var frames: [Data] = []
@@ -90,7 +103,7 @@ enum BLEFramer {
         let sequence = Int(UInt16(bytes[12]) << 8 | UInt16(bytes[13]))
         let total = Int(UInt16(bytes[14]) << 8 | UInt16(bytes[15]))
 
-        guard total > 0, sequence < total else { return nil }
+        guard total > 0, total <= maxFramesPerMessage, sequence < total else { return nil }
         return BLEFrameChunk(
             messageID: messageID,
             sequence: sequence,

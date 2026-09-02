@@ -155,7 +155,7 @@ Install it through Android Studio or ADB while the watch is still reachable from
 ## Verification
 
 - Swift source-tree type checking: clean
-- Swift binary framing smoke test: [main.swift](Tests/BLEFramerSmokeTests/main.swift), covering 0 to 100 KB, MTUs from 20 to 512 bytes, and reverse-order reassembly
+- Swift binary framing smoke test: [main.swift](Tests/BLEFramerSmokeTests/main.swift), covering 0 to 100 KB, MTUs from 20 to 512 bytes, reverse-order reassembly, and rejection of frames beyond the per-message and in-flight bounds
 - Kotlin/JUnit framing test: [BleFrameAssemblerTest.kt](WearOSCompanion/app/src/test/java/com/wearosios/companion/ble/BleFrameAssemblerTest.kt)
 - End-to-end hardware matrix: [PAIRING_TEST_PLAN.md](PAIRING_TEST_PLAN.md)
 

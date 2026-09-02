@@ -16,6 +16,8 @@ internal class BleFrameAssembler {
     private val buffers = mutableMapOf<Long, PendingFrame>()
     private val ttlMillis = 30_000L
 
+    internal val inFlightMessageCount: Int get() = buffers.size
+
     fun reset() {
         buffers.clear()
     }
@@ -25,6 +27,9 @@ internal class BleFrameAssembler {
         if (frame.total == 1) return frame.payload
 
         pruneExpired()
+        if (frame.messageId !in buffers && buffers.size >= MAX_IN_FLIGHT_MESSAGES) {
+            buffers.entries.minByOrNull { it.value.updatedAt }?.let { buffers.remove(it.key) }
+        }
         val pending = buffers.getOrPut(frame.messageId) {
             PendingFrame(frame.total, mutableMapOf(), System.currentTimeMillis())
         }
@@ -61,6 +66,12 @@ internal class BleFrameAssembler {
     companion object {
         private val MAGIC = byteArrayOf(0x57, 0x4F, 0x42, 0x31)
         private const val HEADER_SIZE = 16
+        // The transport is strictly sequential per direction, so more than one or two
+        // partial messages at once means the peer is misbehaving.
+        private const val MAX_IN_FLIGHT_MESSAGES = 4
+        // The largest legitimate message (a ~20 KB base64 icon JSON) is ~5 000 frames
+        // at the 4-byte payload floor; anything near the UInt16 ceiling is hostile.
+        const val MAX_FRAMES_PER_MESSAGE = 16_384
 
         fun isFrame(data: ByteArray): Boolean {
             if (data.size < HEADER_SIZE) return false
@@ -70,7 +81,7 @@ internal class BleFrameAssembler {
         fun chunk(data: ByteArray, preferredMtu: Int): List<ByteArray> {
             val payloadSize = maxOf(1, preferredMtu - HEADER_SIZE)
             val total = maxOf(1, ceil(data.size.toDouble() / payloadSize.toDouble()).toInt())
-            if (total > 0xFFFF) return emptyList()
+            if (total > MAX_FRAMES_PER_MESSAGE) return emptyList()
 
             val messageId = UUID.randomUUID().mostSignificantBits
             return (0 until total).map { sequence ->
@@ -95,7 +106,7 @@ internal class BleFrameAssembler {
             val messageId = buffer.long
             val sequence = buffer.short.toInt() and 0xFFFF
             val total = buffer.short.toInt() and 0xFFFF
-            if (total == 0 || sequence >= total) return null
+            if (total == 0 || total > MAX_FRAMES_PER_MESSAGE || sequence >= total) return null
 
             val payload = ByteArray(buffer.remaining())
             buffer.get(payload)
