@@ -57,13 +57,7 @@ class AncsClient(private val context: Context) {
     private val responseBuffer = ByteArrayOutputStream()
     private val responseAttributes = mutableMapOf<Int, String>()
     private val handler = Handler(Looper.getMainLooper())
-    private val requestTimeout = Runnable {
-        val timedOutUID = activeRequestUID ?: return@Runnable
-        Log.w(TAG, "ANCS attribute request timed out for $timedOutUID")
-        pendingMetadata.remove(timedOutUID)
-        resetActiveResponse()
-        requestNextNotification()
-    }
+    private var requestTimeout: Runnable? = null
 
     fun connect(device: BluetoothDevice) {
         disconnect()
@@ -177,12 +171,15 @@ class AncsClient(private val context: Context) {
             status: Int
         ) {
             if (characteristic.uuid == CONTROL_POINT_UUID && status != BluetoothGatt.GATT_SUCCESS) {
-                activeRequestUID = null
-                responseBuffer.reset()
-                responseAttributes.clear()
-                requestNextNotification()
+                handleControlPointWriteFailure()
             }
         }
+    }
+
+    @Synchronized
+    private fun handleControlPointWriteFailure() {
+        resetActiveResponse()
+        requestNextNotification()
     }
 
     private fun subscribe(
@@ -211,6 +208,7 @@ class AncsClient(private val context: Context) {
         }
     }
 
+    @Synchronized
     private fun handleNotificationSource(data: ByteArray) {
         if (data.size < 8) return
         val event = NotificationEvent.fromANCS(data[0].toInt() and 0xFF) ?: return
@@ -251,9 +249,30 @@ class AncsClient(private val context: Context) {
             activeRequestUID = null
             requestNextNotification()
         } else {
-            handler.removeCallbacks(requestTimeout)
-            handler.postDelayed(requestTimeout, ATTRIBUTE_REQUEST_TIMEOUT_MILLIS)
+            armRequestTimeout(uid)
         }
+    }
+
+    private fun armRequestTimeout(uid: Int) {
+        cancelRequestTimeout()
+        val timeout = Runnable {
+            synchronized(this@AncsClient) {
+                // A timeout already dequeued while the GATT thread held the lock may
+                // belong to a request that has since completed; only expire its own UID.
+                if (activeRequestUID != uid) return@synchronized
+                Log.w(TAG, "ANCS attribute request timed out for $uid")
+                pendingMetadata.remove(uid)
+                resetActiveResponse()
+                requestNextNotification()
+            }
+        }
+        requestTimeout = timeout
+        handler.postDelayed(timeout, ATTRIBUTE_REQUEST_TIMEOUT_MILLIS)
+    }
+
+    private fun cancelRequestTimeout() {
+        requestTimeout?.let(handler::removeCallbacks)
+        requestTimeout = null
     }
 
     private fun buildAttributeRequest(uid: Int, flags: Int): ByteArray {
@@ -346,13 +365,14 @@ class AncsClient(private val context: Context) {
     }
 
     private fun resetActiveResponse() {
-        handler.removeCallbacks(requestTimeout)
+        cancelRequestTimeout()
         activeRequestUID = null
         activeExpectedAttributes = emptySet()
         responseBuffer.reset()
         responseAttributes.clear()
     }
 
+    @Synchronized
     private fun resetParser() {
         subscriptionStage = null
         pendingMetadata.clear()
