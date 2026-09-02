@@ -137,11 +137,14 @@ class BridgeService : Service(), AncsClient.Listener {
         centralManager = CentralManager(this)
         ancsClient = AncsClient(this).also { it.listener = this }
         healthServicesManager = HealthServicesManager(this)
+        // Bond broadcasts come from the Bluetooth stack's own UID, not the system, so a
+        // non-exported receiver never sees them on API 33+ and pairing would hang in AwaitingBond.
+        // The action is a protected broadcast, so exporting adds no attack surface.
         ContextCompat.registerReceiver(
             this,
             bondStateReceiver,
             IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED
+            ContextCompat.RECEIVER_EXPORTED
         )
         observeBridgeState()
         startHealthMonitoringIfAllowed()
