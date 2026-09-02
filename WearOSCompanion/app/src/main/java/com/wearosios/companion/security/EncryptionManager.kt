@@ -4,7 +4,6 @@ import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONObject
 import java.math.BigInteger
 import java.security.*
 import java.security.interfaces.ECPublicKey
@@ -270,26 +269,6 @@ class EncryptionManager {
         return sharedSecret != null && _isKeyExchangeComplete.value
     }
 
-    // MARK: - Security Features
-
-    /**
-     * Generate authentication tag for message integrity
-     */
-    fun generateAuthTag(data: ByteArray): ByteArray {
-        val messageDigest = MessageDigest.getInstance("SHA-256")
-        messageDigest.update(data)
-        sharedSecret?.let { messageDigest.update(it) }
-        return messageDigest.digest()
-    }
-
-    /**
-     * Verify authentication tag
-     */
-    fun verifyAuthTag(tag: ByteArray, data: ByteArray): Boolean {
-        val computedTag = generateAuthTag(data)
-        return computedTag.contentEquals(tag)
-    }
-
     // MARK: - Key Exchange Message
 
     /**
@@ -301,22 +280,12 @@ class EncryptionManager {
     }
 
     /**
-     * Parse key exchange message from peer.
-     * Current protocol is raw P-256; JSON is accepted only for older dev builds.
+     * Parse key exchange message from peer: the raw uncompressed 65-byte P-256 public key.
      */
     fun parseKeyExchangeMessage(data: ByteArray): ByteArray? {
-        if (isRawP256PublicKey(data)) {
-            return data
-        }
-
-        return try {
-            val json = JSONObject(String(data))
-            val publicKeyStr = json.getString("publicKey")
-            Base64.getDecoder().decode(publicKeyStr)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to parse key exchange message", e)
-            null
-        }
+        if (isRawP256PublicKey(data)) return data
+        Log.e(TAG, "Rejected key exchange message: expected a raw 65-byte P-256 public key, got ${data.size} bytes")
+        return null
     }
 
     private fun isRawP256PublicKey(data: ByteArray): Boolean {
