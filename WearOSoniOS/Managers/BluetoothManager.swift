@@ -582,9 +582,48 @@ extension BluetoothManager: CBPeripheralManagerDelegate {
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, willRestoreState dict: [String : Any]) {
-        print("🔄 Peripheral manager restoring state")
-        setupPeripheralServices(force: true)
-        startAdvertising()
+        let restoredServices = dict[CBPeripheralManagerRestoredStateServicesKey] as? [CBMutableService] ?? []
+        guard let service = restoredServices.first(where: { $0.uuid == Self.appServiceUUID }) else {
+            AppLogger.warning("Peripheral state restored without the bridge service; it will be re-added once powered on", category: .bluetooth)
+            return
+        }
+
+        // Restoration fires before .poweredOn, so the restored objects must be reused as-is.
+        // Removing and re-adding services here is API misuse: the add is dropped, the stale
+        // characteristic references then make setupPeripheralServices() early-return, and
+        // advertising never resumes.
+        handshakeCharacteristic = nil
+        dataCharacteristic = nil
+        centralSubscriptions.removeAll()
+        for case let characteristic as CBMutableCharacteristic in service.characteristics ?? [] {
+            switch characteristic.uuid {
+            case Self.handshakeCharacteristicUUID: handshakeCharacteristic = characteristic
+            case Self.dataCharacteristicUUID: dataCharacteristic = characteristic
+            default: continue
+            }
+            for central in characteristic.subscribedCentrals ?? [] {
+                centralSubscriptions[central, default: []].insert(characteristic.uuid)
+            }
+        }
+
+        guard handshakeCharacteristic != nil, dataCharacteristic != nil else {
+            handshakeCharacteristic = nil
+            dataCharacteristic = nil
+            centralSubscriptions.removeAll()
+            AppLogger.warning("Restored bridge service is incomplete; it will be re-added once powered on", category: .bluetooth)
+            return
+        }
+
+        isPeripheralServiceRegistered = true
+        shouldStartAdvertising = true
+        isWatchCentralConnected = !centralSubscriptions.isEmpty
+        if isWatchCentralConnected {
+            // The session key is kept in the Keychain so a relaunched app can keep talking to a
+            // watch that never disconnected; without this every outbound send throws noSession.
+            isSecureSessionReady = EncryptionManager.shared.hasSharedSecret()
+            connectionStatus = isSecureSessionReady ? "Connected securely" : "Securing watch connection..."
+        }
+        AppLogger.event("Restored peripheral service with \(centralSubscriptions.count) subscribed central(s)", category: .bluetooth)
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, didStartAdvertising error: Error?) {
