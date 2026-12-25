@@ -3,7 +3,9 @@ package com.wearosios.companion
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
@@ -17,11 +19,14 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.wearosios.companion.ancs.AncsClient
 import com.wearosios.companion.ancs.AncsNotification
+import com.wearosios.companion.ancs.NotificationCategory
+import com.wearosios.companion.ancs.NotificationEvent
 import com.wearosios.companion.ble.CentralManager
 import com.wearosios.companion.data.AncsState
 import com.wearosios.companion.data.HealthAcknowledgement
@@ -39,14 +44,28 @@ import wearosios.HealthData
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 class BridgeService : Service(), AncsClient.Listener {
 
     companion object {
+        private const val TAG = "BridgeService"
         private const val CHANNEL_ID = "wearos_bridge_connection"
         private const val NOTIFICATION_ID = 1001
+        private const val IPHONE_CHANNEL_ID = "iphone_notifications"
+        private const val STATUS_GROUP = "bridge_status"
+        private const val ACTION_IPHONE_NOTIFICATION_ACTION =
+            "com.wearosios.companion.action.IPHONE_NOTIFICATION_ACTION"
+        private const val EXTRA_ANCS_UID = "ancs_uid"
+        private const val EXTRA_POSITIVE = "positive"
+        // ANCS EventFlags (Apple Notification Center Service spec).
+        private const val ANCS_FLAG_SILENT = 1 shl 0
+        private const val ANCS_FLAG_PRE_EXISTING = 1 shl 2
         private const val PREFS_NAME = "wearos_bridge_sync"
+        private const val PREF_LAST_IPHONE_ADDRESS = "last_iphone_address"
+        private const val IPHONE_ADVERTISED_NAME = "WearOS Bridge"
+        private const val ANCS_RETRY_INTERVAL_MS = 20_000L
         private val CUMULATIVE_METRIC_KEYS = listOf("steps", "calories", "distance")
     }
 
@@ -92,9 +111,16 @@ class BridgeService : Service(), AncsClient.Listener {
     val appIcons get() = centralManager.appIcons
 
     private var connectionAttemptInProgress = false
+    // Touched from the main thread and from ANCS Bluetooth callback threads.
+    private val mirroredNotificationIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    // Alternate between connecting straight to the remembered iPhone and scanning.
+    // A backgrounded iOS app's advertisement hides its service UUID from non-Apple
+    // scanners, but iOS still accepts connections to the app's GATT service.
+    private var tryDirectNext = true
     private var lastHeartRateSent = 0.0
     private var lastHeartRateTimestamp = 0L
     private var pendingAncsAddress: String? = null
+    private var lastAncsAttemptMillis = 0L
     private val healthEventsSentThisSession = mutableSetOf<String>()
     private var healthMonitoringStarted = false
     private val reconnectRunnable = Runnable {
@@ -116,7 +142,7 @@ class BridgeService : Service(), AncsClient.Listener {
                 BluetoothDevice.BOND_BONDED -> {
                     _connectionStatus.value = "Paired, enabling notifications..."
                     centralManager.resumeAfterBond(device.address)
-                    ancsClient.connect(device)
+                    connectAncsIfNeeded(force = true)
                 }
                 BluetoothDevice.BOND_NONE -> {
                     _ancsState.value = AncsState(false, "Bluetooth pairing was not completed")
@@ -152,8 +178,20 @@ class BridgeService : Service(), AncsClient.Listener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_IPHONE_NOTIFICATION_ACTION && ::ancsClient.isInitialized) {
+            val uid = intent.getIntExtra(EXTRA_ANCS_UID, -1)
+            if (uid >= 0) {
+                val positive = intent.getBooleanExtra(EXTRA_POSITIVE, true)
+                if (!ancsClient.performAction(uid, positive)) {
+                    Log.w(TAG, "iPhone notification action failed for uid=$uid")
+                }
+                cancelMirroredNotification(uid)
+            }
+        }
         if (::healthServicesManager.isInitialized) startHealthMonitoringIfAllowed()
-        if (::centralManager.isInitialized && !centralManager.isReady() && !centralManager.isScanning.value) {
+        if (::centralManager.isInitialized && !centralManager.isReady() &&
+            !centralManager.isScanning.value && !connectionAttemptInProgress
+        ) {
             startDiscovery()
         }
         return START_STICKY
@@ -163,6 +201,7 @@ class BridgeService : Service(), AncsClient.Listener {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        cancelAllMirroredNotifications()
         if (::healthServicesManager.isInitialized && healthMonitoringStarted) {
             healthServicesManager.stopMonitoring()
         }
@@ -174,11 +213,15 @@ class BridgeService : Service(), AncsClient.Listener {
     }
 
     override fun onAvailabilityChanged(enabled: Boolean, reason: String?) {
+        Log.d(TAG, "iPhone notification sharing enabled=$enabled reason=$reason")
         _ancsState.value = AncsState(
             enabled = enabled,
             reason = reason ?: if (enabled) "iPhone notifications are available" else "Notification sharing unavailable"
         )
         if (::centralManager.isInitialized) centralManager.sendSystemShareStatus(enabled)
+        // iOS re-sends every current notification (flagged pre-existing) after
+        // re-subscribing, so clearing here keeps the watch from showing stale ones.
+        if (!enabled) cancelAllMirroredNotifications()
     }
 
     override fun onNotification(notification: AncsNotification) {
@@ -188,6 +231,7 @@ class BridgeService : Service(), AncsClient.Listener {
         _notifications.value = current.take(30)
 
         val appName = notification.appIdentifier.substringAfterLast('.').ifBlank { "iPhone" }
+        postMirroredNotification(notification, appName)
         centralManager.sendNotificationHistory(
             uid = notification.uid,
             appBundleId = notification.appIdentifier,
@@ -202,6 +246,7 @@ class BridgeService : Service(), AncsClient.Listener {
 
     override fun onNotificationRemoved(uid: Int) {
         _notifications.value = _notifications.value.filterNot { it.uid == uid }
+        cancelMirroredNotification(uid)
         centralManager.sendNotificationRemoved(uid)
     }
 
@@ -237,8 +282,77 @@ class BridgeService : Service(), AncsClient.Listener {
             return
         }
         handler.removeCallbacks(reconnectRunnable)
+
+        val savedAddress = savedIphoneAddress()
+        if (tryDirectNext && savedAddress != null && !connectionAttemptInProgress && !centralManager.isReady()) {
+            tryDirectNext = false
+            Log.d(TAG, "Reconnecting directly to remembered iPhone")
+            connectToIphone(savedAddress, "iPhone")
+            return
+        }
+        tryDirectNext = true
         _connectionStatus.value = "Looking for iPhone..."
         centralManager.startScanning()
+    }
+
+    /**
+     * Connects the ANCS client to the iPhone unless it's already working or was tried
+     * very recently, so a working notification connection is never torn down.
+     */
+    private fun connectAncsIfNeeded(force: Boolean = false) {
+        if (!::ancsClient.isInitialized) return
+        if (_ancsState.value.enabled) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && now - lastAncsAttemptMillis < ANCS_RETRY_INTERVAL_MS) return
+        val address = pendingAncsAddress ?: savedIphoneAddress() ?: return
+        val device = getSystemService(BluetoothManager::class.java)?.adapter?.getRemoteDevice(address) ?: return
+        if (device.bondState != BluetoothDevice.BOND_BONDED) return
+        lastAncsAttemptMillis = now
+        Log.d(TAG, "Connecting to iPhone notification service")
+        ancsClient.connect(device)
+    }
+
+    private fun savedIphoneAddress(): String? {
+        val adapter = getSystemService(BluetoothManager::class.java)?.adapter ?: return null
+        val saved = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(PREF_LAST_IPHONE_ADDRESS, null)
+        // Only reconnect directly to an iPhone that is still paired.
+        if (saved != null && BluetoothAdapter.checkBluetoothAddress(saved) &&
+            adapter.getRemoteDevice(saved).bondState == BluetoothDevice.BOND_BONDED
+        ) {
+            return saved
+        }
+        // Nothing remembered yet: fall back to the paired device that was bonded
+        // from the iPhone app's advertisement (it carries the app's local name).
+        return adapter.bondedDevices
+            ?.firstOrNull { it.name == IPHONE_ADVERTISED_NAME }
+            ?.address
+    }
+
+    private fun rememberIphoneAddress(address: String) {
+        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(PREF_LAST_IPHONE_ADDRESS, address)
+            .apply()
+    }
+
+    private fun connectToIphone(address: String, name: String) {
+        connectionAttemptInProgress = true
+        _connectionStatus.value = "Connecting to $name..."
+        centralManager.connectToDevice(address)
+        val bluetoothDevice = getSystemService(BluetoothManager::class.java)
+            .adapter
+            .getRemoteDevice(address)
+        pendingAncsAddress = address
+        // ANCS is started once this bridge attempt settles (see connectAncsIfNeeded):
+        // running both GATT clients' discovery and descriptor writes at the same time
+        // made operations fail as busy.
+        if (bluetoothDevice.bondState != BluetoothDevice.BOND_BONDED) {
+            _connectionStatus.value = "Confirm Bluetooth pairing on iPhone"
+            if (!bluetoothDevice.createBond()) {
+                _ancsState.value = AncsState(false, "Could not start Bluetooth pairing")
+            }
+        }
     }
 
     private fun scheduleReconnect(delayMillis: Long = 3_000) {
@@ -251,21 +365,7 @@ class BridgeService : Service(), AncsClient.Listener {
             centralManager.discoveredDevices.collect { devices ->
                 val device = devices.firstOrNull() ?: return@collect
                 if (connectionAttemptInProgress || centralManager.isReady()) return@collect
-                connectionAttemptInProgress = true
-                _connectionStatus.value = "Connecting to ${device.name ?: "iPhone"}..."
-                centralManager.connectToDevice(device.address)
-                val bluetoothDevice = getSystemService(BluetoothManager::class.java)
-                    .adapter
-                    .getRemoteDevice(device.address)
-                pendingAncsAddress = device.address
-                if (bluetoothDevice.bondState == BluetoothDevice.BOND_BONDED) {
-                    ancsClient.connect(bluetoothDevice)
-                } else {
-                    _connectionStatus.value = "Confirm Bluetooth pairing on iPhone"
-                    if (!bluetoothDevice.createBond()) {
-                        _ancsState.value = AncsState(false, "Could not start Bluetooth pairing")
-                    }
-                }
+                connectToIphone(device.address, device.name ?: "iPhone")
             }
         }
 
@@ -278,7 +378,7 @@ class BridgeService : Service(), AncsClient.Listener {
                     CentralManager.ConnectionState.AwaitingBond -> "Waiting for Bluetooth pairing..."
                     CentralManager.ConnectionState.PerformingKeyExchange -> "Securing connection..."
                     CentralManager.ConnectionState.Ready -> "Connected securely"
-                    is CentralManager.ConnectionState.Error -> "Error: ${state.message}"
+                    is CentralManager.ConnectionState.Error -> friendlyError(state.message)
                 }
                 _connectionStatus.value = status
                 updateStatusNotification(status)
@@ -287,6 +387,9 @@ class BridgeService : Service(), AncsClient.Listener {
                     CentralManager.ConnectionState.Ready -> {
                         handler.removeCallbacks(reconnectRunnable)
                         connectionAttemptInProgress = false
+                        tryDirectNext = true
+                        pendingAncsAddress?.let(::rememberIphoneAddress)
+                        connectAncsIfNeeded()
                         centralManager.sendSystemShareStatus(_ancsState.value.enabled)
                         syncAllHealthMetrics()
                     }
@@ -294,6 +397,8 @@ class BridgeService : Service(), AncsClient.Listener {
                     is CentralManager.ConnectionState.Error -> {
                         connectionAttemptInProgress = false
                         healthEventsSentThisSession.clear()
+                        // Notification sharing works even when the iPhone app isn't running.
+                        connectAncsIfNeeded()
                         scheduleReconnect()
                     }
                     else -> Unit
@@ -554,7 +659,14 @@ class BridgeService : Service(), AncsClient.Listener {
             updateForegroundService(_connectionStatus.value, includeHealth = false)
         }
         if (!healthMonitoringStarted && hasSensorPermissions()) {
-            updateForegroundService(_connectionStatus.value, includeHealth = true)
+            try {
+                updateForegroundService(_connectionStatus.value, includeHealth = true)
+            } catch (e: RuntimeException) {
+                // E.g. started at boot and the system refuses the health type; keep
+                // the Bluetooth bridge running and retry when the app is next opened.
+                Log.w(TAG, "Health foreground type not allowed right now", e)
+                return
+            }
             healthServicesManager.startMonitoring()
             healthMonitoringStarted = true
         } else if (!healthMonitoringStarted) {
@@ -583,13 +695,129 @@ class BridgeService : Service(), AncsClient.Listener {
                 setShowBadge(false)
             }
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                IPHONE_CHANNEL_ID,
+                "iPhone notifications",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Notifications mirrored from your iPhone"
+                enableVibration(true)
+            }
+        )
     }
+
+    /** Notification IDs for mirrored iPhone notifications, kept clear of the status notification. */
+    private fun mirroredNotificationId(uid: Int): Int = 0x10000000 or (uid and 0x0FFFFFFF)
+
+    private fun postMirroredNotification(notification: AncsNotification, appName: String) {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return
+
+        val id = mirroredNotificationId(notification.uid)
+        // Only brand-new notifications should buzz: iOS replays existing ones
+        // (pre-existing flag) on every reconnect, and MODIFIED is just an update.
+        val alert = notification.event == NotificationEvent.ADDED &&
+            notification.flags and (ANCS_FLAG_PRE_EXISTING or ANCS_FLAG_SILENT) == 0
+
+        val builder = NotificationCompat.Builder(this, IPHONE_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_bridge_notification)
+            .setContentTitle(notification.title)
+            .setContentText(notification.message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(notification.message))
+            .setSubText(appName)
+            .setCategory(categoryFor(notification.category))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(!alert)
+            .setContentIntent(openAppIntent())
+
+        if (notification.positiveActionLabel.isNotBlank()) {
+            builder.addAction(0, notification.positiveActionLabel, actionIntent(notification.uid, true))
+        }
+        if (notification.negativeActionLabel.isNotBlank()) {
+            builder.addAction(0, notification.negativeActionLabel, actionIntent(notification.uid, false))
+        }
+
+        try {
+            manager.notify(id, builder.build())
+            mirroredNotificationIds.add(id)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Not allowed to post notifications", e)
+        }
+    }
+
+    private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+    private fun actionIntent(uid: Int, positive: Boolean): PendingIntent {
+        val intent = Intent(this, BridgeService::class.java)
+            .setAction(ACTION_IPHONE_NOTIFICATION_ACTION)
+            .putExtra(EXTRA_ANCS_UID, uid)
+            .putExtra(EXTRA_POSITIVE, positive)
+        // Distinct request codes so each notification/button keeps its own extras.
+        val requestCode = mirroredNotificationId(uid) * 2 + if (positive) 0 else 1
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+    }
+
+    private fun categoryFor(category: NotificationCategory): String = when (category) {
+        NotificationCategory.INCOMING_CALL -> NotificationCompat.CATEGORY_CALL
+        NotificationCategory.MISSED_CALL -> NotificationCompat.CATEGORY_MISSED_CALL
+        NotificationCategory.VOICEMAIL -> NotificationCompat.CATEGORY_MESSAGE
+        NotificationCategory.MESSAGE, NotificationCategory.SOCIAL -> NotificationCompat.CATEGORY_MESSAGE
+        NotificationCategory.EMAIL -> NotificationCompat.CATEGORY_EMAIL
+        NotificationCategory.SCHEDULE -> NotificationCompat.CATEGORY_EVENT
+        NotificationCategory.NEWS -> NotificationCompat.CATEGORY_RECOMMENDATION
+        NotificationCategory.HEALTH_FITNESS -> NotificationCompat.CATEGORY_WORKOUT
+        NotificationCategory.LOCATION -> NotificationCompat.CATEGORY_NAVIGATION
+        else -> NotificationCompat.CATEGORY_STATUS
+    }
+
+    private fun cancelMirroredNotification(uid: Int) {
+        val id = mirroredNotificationId(uid)
+        getSystemService(NotificationManager::class.java).cancel(id)
+        mirroredNotificationIds.remove(id)
+    }
+
+    private fun cancelAllMirroredNotifications() {
+        val manager = getSystemService(NotificationManager::class.java)
+        for (id in mirroredNotificationIds.toList()) {
+            manager.cancel(id)
+            mirroredNotificationIds.remove(id)
+        }
+    }
+
+    /**
+     * iOS suspends the iPhone app in the background, which only pauses health sync:
+     * iPhone notifications keep arriving through ANCS. Say so instead of an alarming error.
+     */
+    private fun friendlyError(message: String): String =
+        if (message.contains("service is missing")) {
+            "iPhone app asleep. Notifications still work; open iPhone Bridge on the iPhone to sync health"
+        } else {
+            "Reconnecting to iPhone ($message)"
+        }
 
     private fun buildStatusNotification(status: String): android.app.Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_bridge_notification)
             .setContentTitle("iPhone Bridge")
             .setContentText(status)
+            // Own group, so Android doesn't auto-group this ongoing status with the
+            // mirrored iPhone notifications.
+            .setGroup(STATUS_GROUP)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
