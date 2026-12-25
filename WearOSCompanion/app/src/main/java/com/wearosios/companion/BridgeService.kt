@@ -46,6 +46,9 @@ import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
+import kotlin.math.floor
+import org.json.JSONArray
+import org.json.JSONObject
 
 class BridgeService : Service(), AncsClient.Listener {
 
@@ -66,7 +69,15 @@ class BridgeService : Service(), AncsClient.Listener {
         private const val PREF_LAST_IPHONE_ADDRESS = "last_iphone_address"
         private const val IPHONE_ADVERTISED_NAME = "WearOS Bridge"
         private const val ANCS_RETRY_INTERVAL_MS = 20_000L
-        private val CUMULATIVE_METRIC_KEYS = listOf("steps", "calories", "distance")
+        private val CUMULATIVE_METRIC_KEYS = listOf("steps", "calories", "distance", "floors")
+        private const val SLEEP_START_KEY = "sleep_started_at"
+        private const val SLEEP_QUEUE_KEY = "sleep_sessions_pending"
+        private const val LAST_SLEEP_MINUTES_KEY = "sleep_last_minutes"
+        // Ignore brief dozes and implausible spans (missed wake-up events).
+        private const val MIN_SLEEP_MILLIS = 20 * 60_000L
+        private const val MAX_SLEEP_MILLIS = 18 * 60 * 60_000L
+        // The iPhone rejects health events older than 30 days.
+        private const val MAX_SLEEP_AGE_MILLIS = 29L * 24 * 60 * 60_000L
     }
 
     private data class PendingHealthEvent(
@@ -163,6 +174,10 @@ class BridgeService : Service(), AncsClient.Listener {
         centralManager = CentralManager(this)
         ancsClient = AncsClient(this).also { it.listener = this }
         healthServicesManager = HealthServicesManager(this)
+        healthServicesManager.onSleepStateChanged = { asleep, changedAt ->
+            handler.post { handleSleepStateChange(asleep, changedAt) }
+        }
+        restoreSleepState()
         // Bond broadcasts come from the Bluetooth stack's own UID, not the system, so a
         // non-exported receiver never sees them on API 33+ and pairing would hang in AwaitingBond.
         // The action is a protected broadcast, so exporting adds no attack surface.
@@ -433,6 +448,14 @@ class BridgeService : Service(), AncsClient.Listener {
             }
         }
         serviceScope.launch {
+            healthServicesManager.floorsFlow.collect { value ->
+                // Floors arrive as fractions; only whole floors go to Apple Health.
+                val floors = floor(value)
+                _healthState.value = _healthState.value.copy(floors = floors)
+                syncCumulativeMetric("floors", floors, HealthData.HealthEvent.EventType.FLIGHTS_CLIMBED)
+            }
+        }
+        serviceScope.launch {
             healthServicesManager.heartRateFlow.collect { value ->
                 _healthState.value = _healthState.value.copy(heartRate = value)
                 syncHeartRate(value)
@@ -444,9 +467,7 @@ class BridgeService : Service(), AncsClient.Listener {
             }
         }
         serviceScope.launch {
-            centralManager.healthAcknowledgement.collect { acknowledgement ->
-                acknowledgement?.let(::handleHealthAcknowledgement)
-            }
+            centralManager.healthAcknowledgement.collect(::handleHealthAcknowledgement)
         }
     }
 
@@ -455,7 +476,9 @@ class BridgeService : Service(), AncsClient.Listener {
         syncCumulativeMetric("steps", state.steps, HealthData.HealthEvent.EventType.STEP_COUNT)
         syncCumulativeMetric("calories", state.calories, HealthData.HealthEvent.EventType.CALORIES)
         syncCumulativeMetric("distance", state.distanceMeters, HealthData.HealthEvent.EventType.DISTANCE)
+        syncCumulativeMetric("floors", state.floors, HealthData.HealthEvent.EventType.FLIGHTS_CLIMBED)
         syncHeartRate(state.heartRate, force = true)
+        sendPendingSleepSessions()
     }
 
     private fun syncCumulativeMetric(
@@ -538,6 +561,7 @@ class BridgeService : Service(), AncsClient.Listener {
 
     private fun handleHealthAcknowledgement(acknowledgement: HealthAcknowledgement) {
         if (acknowledgement.syncID.isBlank()) return
+        if (handleSleepAcknowledgement(acknowledgement)) return
         val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val pending = CUMULATIVE_METRIC_KEYS.firstNotNullOfOrNull { key ->
             loadPendingHealthEvent(preferences, key)?.takeIf { it.syncID == acknowledgement.syncID }
@@ -566,8 +590,125 @@ class BridgeService : Service(), AncsClient.Listener {
             "steps" -> syncCumulativeMetric(key, state.steps, HealthData.HealthEvent.EventType.STEP_COUNT)
             "calories" -> syncCumulativeMetric(key, state.calories, HealthData.HealthEvent.EventType.CALORIES)
             "distance" -> syncCumulativeMetric(key, state.distanceMeters, HealthData.HealthEvent.EventType.DISTANCE)
+            "floors" -> syncCumulativeMetric(key, state.floors, HealthData.HealthEvent.EventType.FLIGHTS_CLIMBED)
         }
     }
+
+    // region Sleep
+    // Health Services reports asleep/awake transitions. A completed sleep is queued on the
+    // watch (it may end while the iPhone app is suspended) and sent until Apple Health
+    // confirms it. All of this runs on the main thread.
+
+    private fun restoreSleepState() {
+        val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        _healthState.value = _healthState.value.copy(
+            isAsleep = preferences.getLong(SLEEP_START_KEY, 0L) > 0L,
+            lastSleepMinutes = preferences.getLong(LAST_SLEEP_MINUTES_KEY, 0L)
+        )
+    }
+
+    private fun handleSleepStateChange(asleep: Boolean, changedAtMillis: Long) {
+        val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val changedAt = changedAtMillis.coerceAtMost(now)
+        val sleepStart = preferences.getLong(SLEEP_START_KEY, 0L)
+
+        if (asleep) {
+            // Keep the earliest start if the state is re-reported during the same sleep.
+            if (sleepStart == 0L || changedAt < sleepStart) {
+                preferences.edit().putLong(SLEEP_START_KEY, changedAt).apply()
+            }
+            _healthState.value = _healthState.value.copy(isAsleep = true)
+            return
+        }
+
+        _healthState.value = _healthState.value.copy(isAsleep = false)
+        if (sleepStart == 0L) return
+        preferences.edit().remove(SLEEP_START_KEY).apply()
+
+        val duration = changedAt - sleepStart
+        if (duration !in MIN_SLEEP_MILLIS..MAX_SLEEP_MILLIS) {
+            Log.d(TAG, "Ignoring sleep of ${duration / 60_000} min")
+            return
+        }
+        val minutes = duration / 60_000
+        Log.d(TAG, "Sleep finished: $minutes min")
+        preferences.edit().putLong(LAST_SLEEP_MINUTES_KEY, minutes).apply()
+        _healthState.value = _healthState.value.copy(lastSleepMinutes = minutes)
+
+        val queue = loadSleepQueue(preferences)
+        queue.put(
+            JSONObject()
+                .put("id", UUID.randomUUID().toString())
+                .put("start", sleepStart)
+                .put("end", changedAt)
+        )
+        saveSleepQueue(preferences, queue)
+        sendPendingSleepSessions()
+    }
+
+    private fun sendPendingSleepSessions() {
+        if (!::centralManager.isInitialized || !centralManager.isReady()) return
+        val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val queue = loadSleepQueue(preferences)
+        val now = System.currentTimeMillis()
+        val kept = JSONArray()
+        for (index in 0 until queue.length()) {
+            val session = queue.optJSONObject(index) ?: continue
+            val id = session.optString("id")
+            val start = session.optLong("start")
+            val end = session.optLong("end")
+            if (id.isBlank() || end <= start || now - end > MAX_SLEEP_AGE_MILLIS) continue
+            kept.put(session)
+            if (id in healthEventsSentThisSession) continue
+            if (centralManager.sendHealthEvent(
+                    type = HealthData.HealthEvent.EventType.SLEEP_ENDED,
+                    value = (end - start) / 60_000.0,
+                    startTimestampMillis = start,
+                    endTimestampMillis = end,
+                    timestampMillis = end,
+                    syncID = id
+                )
+            ) {
+                healthEventsSentThisSession.add(id)
+            }
+        }
+        if (kept.length() != queue.length()) saveSleepQueue(preferences, kept)
+    }
+
+    /** Returns true if [acknowledgement] was for a queued sleep session. */
+    private fun handleSleepAcknowledgement(acknowledgement: HealthAcknowledgement): Boolean {
+        val preferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val queue = loadSleepQueue(preferences)
+        val remaining = JSONArray()
+        var matched = false
+        for (index in 0 until queue.length()) {
+            val session = queue.optJSONObject(index) ?: continue
+            if (session.optString("id") == acknowledgement.syncID) matched = true else remaining.put(session)
+        }
+        if (!matched) return false
+
+        healthEventsSentThisSession.remove(acknowledgement.syncID)
+        if (acknowledgement.success) {
+            saveSleepQueue(preferences, remaining)
+            _healthState.value = _healthState.value.copy(status = "Sleep saved to Apple Health")
+        } else {
+            // Kept in the queue and retried on the next connection (for example once
+            // Apple Health sleep access is granted).
+            _healthState.value = _healthState.value.copy(
+                status = acknowledgement.message.ifBlank { "Apple Health sleep import failed" }
+            )
+        }
+        return true
+    }
+
+    private fun loadSleepQueue(preferences: android.content.SharedPreferences): JSONArray =
+        runCatching { JSONArray(preferences.getString(SLEEP_QUEUE_KEY, "[]")) }.getOrDefault(JSONArray())
+
+    private fun saveSleepQueue(preferences: android.content.SharedPreferences, queue: JSONArray) {
+        preferences.edit().putString(SLEEP_QUEUE_KEY, queue.toString()).commit()
+    }
+    // endregion
 
     private fun persistPendingHealthEvent(
         preferences: android.content.SharedPreferences,
